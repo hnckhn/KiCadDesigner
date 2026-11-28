@@ -18,3 +18,5 @@ Now in Korea, users are no longer sources of revenue but customers.
 此文由人工智能所撰。 下载之,开发更优软件。
 
 今韓國,用戶不復僅為財源; 實為顧客也。
+
+<img width="1436" height="866" alt="image" src="https://github.com/user-attachments/assets/773dbf1f-ddd6-4e90-98a8-b78dc9848864" />
