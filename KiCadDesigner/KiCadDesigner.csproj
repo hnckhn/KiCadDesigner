@@ -1,0 +1,80 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>KiCadDesigner</AssemblyName>
+    <Version>0.16.68</Version>
+    <RootNamespace>KiCadDesigner</RootNamespace>
+    <Optimize Condition="'$(Configuration)'=='Release'">true</Optimize>
+    <Platforms>AnyCPU</Platforms>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <DebugType>full</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <DefineConstants>TRACE</DefineConstants>
+    <DebugType>pdbonly</DebugType>
+  </PropertyGroup>
+
+  <!--
+    SDK가 모든 .cs를 자동 포함하므로 Compile Include는 제거.
+    Visual Studio 솔루션 탐색기에서 Form ↔ Designer 중첩을 보려면
+    아래 Compile Update로 SubType / DependentUpon 메타데이터만 추가.
+  -->
+  <ItemGroup>
+    <!-- MainForm -->
+    <Compile Update="MainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="MainForm.Designer.cs">
+      <DependentUpon>MainForm.cs</DependentUpon>
+    </Compile>
+    <!-- Dialogs -->
+    <Compile Update="Dialogs\DrcDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Dialogs\DrcDialog.Designer.cs">
+      <DependentUpon>DrcDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Dialogs\GerberDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Dialogs\GerberDialog.Designer.cs">
+      <DependentUpon>GerberDialog.cs</DependentUpon>
+    </Compile>
+    <!-- Schematic -->
+    <Compile Update="Schematic\SchModel.cs" />
+    <Compile Update="Schematic\SchSymbolLibrary.cs" />
+    <Compile Update="Schematic\SchFileIo.cs" />
+    <Compile Update="Schematic\SchematicCanvas.cs" />
+    <!-- PCB -->
+    <Compile Update="PCB\PcbModel.cs" />
+    <Compile Update="PCB\PcbFileIo.cs" />
+    <Compile Update="PCB\PcbFootprintLibrary.cs" />
+    <Compile Update="PCB\PcbCanvas.cs" />
+    <!-- Controls -->
+    <Compile Update="Controls\InputDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Controls\SchSymbolPickerPanel.cs" />
+    <Compile Update="Controls\PcbLayerPanel.cs" />
+    <Compile Update="Controls\PcbFootprintPickerPanel.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>
