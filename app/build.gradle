@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.goodnote.reader'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.goodnote.reader"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    // 큰 HTML/PDF.js 파일은 압축하지 않고 그대로 포함 (로딩 속도)
+    androidResources {
+        noCompress 'mjs', 'js', 'html'
+    }
+}
+// 외부 라이브러리 의존성 없음 (WebView 는 시스템 제공)

@@ -1,0 +1,6 @@
+{
+  "appId": "com.goodnote.reader",
+  "appName": "GoodNote",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false }
+}
