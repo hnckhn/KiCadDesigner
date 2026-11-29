@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "KiCadDesigner/0.16.68": {
+        "runtime": {
+          "KiCadDesigner.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "KiCadDesigner/0.16.68": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
