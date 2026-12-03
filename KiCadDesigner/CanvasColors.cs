@@ -9,8 +9,10 @@ internal static class CanvasColors
     public static readonly Color Paper = Color.FromArgb(249, 250, 252);
     public static readonly Color PageEdge = Color.FromArgb(166, 179, 194);
 
-    public static Color Get(string canvas, Color fallback) =>
-        Colors.TryGetValue(canvas, out var color) ? Color.FromArgb(color) : fallback;
+    public static Color? GetOverride(string canvas) =>
+        Colors.TryGetValue(canvas, out var color) ? Color.FromArgb(color) : null;
+
+    public static Color Get(string canvas, Color fallback) => GetOverride(canvas) ?? fallback;
 
     public static void Load()
     {
@@ -23,10 +25,19 @@ internal static class CanvasColors
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
     }
 
-    public static void Set(string canvas, Color? color)
+    public static void Set(string canvas, Color? color) => SetMany((canvas, color));
+
+    public static void SetMany(params (string Canvas, Color? Color)[] updates)
     {
-        if (color.HasValue) Colors[canvas] = color.Value.ToArgb();
-        else Colors.Remove(canvas);
+        bool changed = false;
+        foreach (var (canvas, color) in updates)
+        {
+            if (GetOverride(canvas)?.ToArgb() == color?.ToArgb()) continue;
+            if (color.HasValue) Colors[canvas] = color.Value.ToArgb();
+            else Colors.Remove(canvas);
+            changed = true;
+        }
+        if (!changed) return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Settings)!);

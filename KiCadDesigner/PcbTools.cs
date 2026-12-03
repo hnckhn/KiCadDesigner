@@ -30,35 +30,6 @@ public partial class MainForm
         }
     }
 
-    private void OpenBoardCopyInKiCad(string command)
-    {
-        using var dialog = new SaveFileDialog { Title = $"KiCad에서 {command.TrimEnd('…')} 실행용 기판 복사본 저장",
-            Filter = "KiCad PCB (*.kicad_pcb)|*.kicad_pcb", DefaultExt = "kicad_pcb",
-            FileName = Path.GetFileNameWithoutExtension(_activeBoard.Path ?? "Board") + "-KiCad" };
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        string destination = Path.GetFullPath(dialog.FileName);
-        if (Documents.Any(doc => doc.Path is { } path &&
-                string.Equals(Path.GetFullPath(path), destination, StringComparison.OrdinalIgnoreCase)) ||
-            File.Exists(Path.ChangeExtension(destination, ".kicad_pro")) ||
-            File.Exists(Path.ChangeExtension(destination, ".kicad_dru")))
-        {
-            MessageBox.Show(this, "열려 있는 기판이나 기존 프로젝트 설정과 다른 이름으로 복사본을 저장하세요.", command);
-            return;
-        }
-        try
-        {
-            _ = PcbManufacturing.FindCli();
-            PcbFileIo.Save(_pcbCanvas.Board, destination);
-            PcbBoardSettings.WriteCompanions(_pcbCanvas.Board, destination);
-            LaunchKiCad("pcbnew.exe", destination);
-            UpdateStatus("KiCad에서 복사본을 편집한 뒤 파일 메뉴에서 다시 열 수 있습니다.");
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            MessageBox.Show(this, error.Message, command, MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
     private void MigrateModelPaths()
     {
         const string title = "3D 모델 경로 마이그레이션";

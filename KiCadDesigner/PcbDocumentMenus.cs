@@ -89,7 +89,7 @@ public partial class MainForm
         var routing = Item(edit, "배선 & 비아 속성 편집…", "via", _pcbCanvas.EditSelectedProperties);
         var graphics = Item(edit, "텍스트와 그래픽 속성 편집…", "text", _pcbCanvas.EditSelectedProperties);
         Item(edit, "물방울모양 편집…", "via");
-        Item(edit, "풋프린트 변경…", "footprint");
+        Item(edit, "풋프린트 변경…", "footprint", ChangePcbFootprint);
         Item(edit, "레이어 교체…", "layer");
         Item(edit, "그리드 원점…", "grid", () => _pcbCanvas.BeginPlacement(PcbTool.GridOrigin));
         Divider(edit);
@@ -151,38 +151,37 @@ public partial class MainForm
         Divider(tools);
         Item(tools, "DRC 규칙 편집기", "rule", () => EditPcbBoardSetup("사용자 정의 규칙"));
         Divider(tools);
-        Item(tools, "풋프린트 편집기", "footprint", _pcbCanvas.EditFootprintFromTools);
-        External(tools, "풋프린트 라이브러리 업데이트…", "redo");
+        Item(tools, "풋프린트 편집기", "footprint", () => OpenLibraryEditor(true));
+        Item(tools, "기판 풋프린트 편집…", "footprint", () => SettingsAction(EditPlacedFootprint), Keys.Control | Keys.E);
+        Item(tools, "라이브러리 풋프린트 편집…", "footprint", () => SettingsAction(EditLibraryFootprint));
+        Item(tools, "풋프린트 라이브러리 업데이트…", "redo", UpdatePcbFootprints);
         Item(tools, "3D 모델 경로 마이그레이션…", "3d", MigrateModelPaths);
         Divider(tools);
         Item(tools, "영역 관리자…", "zone", ShowZoneManager);
         Divider(tools);
         Item(tools, "배선 및 비아 정리…", "via", () => _pcbCanvas.CleanupBoardGraphics(false));
-        External(tools, "미사용 패드 제거…", "layer");
+        Unavailable(tools, "미사용 패드 제거…", "layer");
         Item(tools, "그래픽 정리…", "line", () => _pcbCanvas.CleanupBoardGraphics(true));
-        External(tools, "기판 복구…", "undo");
+        Unavailable(tools, "기판 복구…", "undo");
         Divider(tools);
-        External(tools, "3D 모델 수집 및 삽입…", "3d");
+        Unavailable(tools, "3D 모델 수집 및 삽입…", "3d");
         Divider(tools);
         Item(tools, "지리적 재주석…", "annotate", _pcbCanvas.ReannotateFootprints);
         Item(tools, "PCB에서 회로도 업데이트…", "sync", BackAnnotateActiveSheet, Keys.Control | Keys.F8);
         Divider(tools);
-        External(tools, "스크립팅 콘솔", "console");
+        Unavailable(tools, "스크립팅 콘솔", "console");
         var channels = Group(tools, "다중 채널", "footprint");
-        External(channels, "다중 채널 배치…", "footprint");
-        External(channels, "다중 채널 배선 반복…", "sync");
+        Unavailable(channels, "다중 채널 배치…", "footprint");
+        Unavailable(channels, "다중 채널 배선 반복…", "sync");
         var plugins = Group(tools, "외부 플러그인", "plugin");
-        External(plugins, "PCB 편집기 플러그인 열기…", "plugin");
+        Unavailable(plugins, "PCB 편집기 플러그인 열기…", "plugin");
         Item(plugins, "KiCad 플러그인 및 콘텐츠 관리자 열기", "project", () => LaunchKiCad("kicad.exe"));
         Divider(tools);
         Item(tools, "DRC 실행…", "rule", () => tsmiRunDrc_Click(this, EventArgs.Empty));
         Item(tools, "Gerber 및 드릴 출력…", "file", () => tsmiGerber_Click(this, EventArgs.Empty));
 
-        void External(ToolStripMenuItem parent, string command, string icon)
-        {
-            var item = Item(parent, command.TrimEnd('…') + " · KiCad에서 열기…", icon, () => OpenBoardCopyInKiCad(command));
-            item.ToolTipText = "현재 기판의 복사본을 KiCad에서 열어 실행합니다.";
-        }
+        void Unavailable(ToolStripMenuItem parent, string command, string icon) =>
+            Item(parent, command, icon).ToolTipText = "내장 편집기에서 아직 지원하지 않는 명령입니다.";
         foreach (var (original, replacement) in new[] { (tsmiFile, file), (tsmiEdit, edit), (tsmiView, view), (tsmiTools, tools) })
             menuStrip.Items.Insert(menuStrip.Items.IndexOf(original), replacement);
         void Refresh()

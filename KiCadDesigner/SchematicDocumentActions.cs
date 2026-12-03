@@ -234,22 +234,6 @@ public partial class MainForm
         Documents.Where(doc => !doc.IsPcb && doc.Dirty && doc.Path != null)
             .ToDictionary(doc => Path.GetFullPath(doc.Path!), doc => (SchSheet)doc.Model, StringComparer.OrdinalIgnoreCase);
 
-    private void OpenSchematicCopyInKiCad(string command)
-    {
-        using var dialog = new FolderBrowserDialog { Description = $"KiCad에서 {command} 작업에 사용할 회로도 복사본 위치" };
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        ProjectFileAction(command, () =>
-        {
-            _ = PcbManufacturing.FindCli();
-            string path = Path.Combine(dialog.SelectedPath, "Schematic-KiCad-" + Guid.NewGuid().ToString("N")[..8]);
-            Directory.CreateDirectory(path);
-            var open = OpenSchematicModels();
-            var input = SchematicBoardSync.PrepareWorkspace(_schCanvas.Sheet, _activeSheet.Path, key => open.GetValueOrDefault(key), path);
-            LaunchKiCad("eeschema.exe", input);
-            UpdateStatus("KiCad에서 회로도 복사본을 열었습니다. 작업 후 저장한 복사본을 다시 열 수 있습니다.");
-        });
-    }
-
     private void FindSchematicText(bool replace)
     {
         using var find = new InputDialog(replace ? "바꿀 심볼 값 또는 일반 텍스트" : "참조, 심볼 값, 라벨 또는 텍스트 찾기");

@@ -122,6 +122,7 @@ public partial class MainForm
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         var preferences = dialog.Result;
         DesignerSettings.SavePreferences(preferences);
+        CanvasColors.SetMany(("Schematic", dialog.SchematicBackground), ("PCB", dialog.PcbBackground));
         ApplyDesignerPreferences(previous.Accelerated != preferences.Accelerated);
         UpdateStatus("환경설정 적용됨");
     }

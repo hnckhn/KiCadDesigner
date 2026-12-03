@@ -45,11 +45,8 @@ public partial class MainForm
             return item;
         }
         void Separator(ToolStripMenuItem menu) => menu.DropDownItems.Add(new ToolStripSeparator());
-        void External(ToolStripMenuItem menu, string label, string icon, string fallback)
-        {
-            var item = Add(menu, label + " · KiCad에서 열기…", icon, fallback, () => OpenSchematicCopyInKiCad(label));
-            item.ToolTipText = "편집용 복사본을 KiCad에서 엽니다. 해당 명령은 KiCad 메뉴에서 실행합니다.";
-        }
+        void Unavailable(ToolStripMenuItem menu, string label, string icon, string fallback) =>
+            Add(menu, label, icon, fallback).ToolTipText = "내장 편집기에서 아직 지원하지 않는 명령입니다.";
         void Place(string label, string icon, string fallback, SchTool tool, string? keyLabel = null, Keys keys = Keys.None) =>
             Add(tsmiPlace, label, icon, fallback, () => { _schCanvas.SetTool(tool); _schCanvas.Focus(); }, keys, keyLabel);
 
@@ -65,15 +62,15 @@ public partial class MainForm
         Separator(tsmiFile);
         var import = Add(tsmiFile, "가져오기", "import", "file");
         Add(import, "KiCad 회로도 추가…", "import_document", "file", () => OpenDocuments(false));
-        External(import, "다른 형식 회로도", "import_document", "file");
-        External(import, "풋프린트 할당", "import_footprint_names", "footprint");
-        External(import, "그래픽", "import_vector", "image");
+        Unavailable(import, "다른 형식 회로도", "import_document", "file");
+        Add(import, "선택 심볼 풋프린트 할당…", "import_footprint_names", "footprint", AssignSchematicFootprint);
+        Unavailable(import, "그래픽", "import_vector", "image");
         var export = Add(tsmiFile, "내보내기", "export_file", "file");
-        External(export, "도면을 클립보드에 복사", "copy", "copy");
+        Add(export, "도면을 클립보드에 복사", "copy", "copy", CopySchematicDrawing);
         Add(export, "넷리스트…", "netlist", "file",
             () => ExportSchematic("netlist", "net", "KiCad 넷리스트 (*.net)|*.net", "--format", "kicadsexpr"));
-        External(export, "심볼 라이브러리", "library_archive", "file");
-        External(tsmiFile, "회로도 설정", "config", "settings");
+        Add(export, "심볼 라이브러리…", "library_archive", "file", ExportPlacedSymbolLibrary);
+        Add(tsmiFile, "회로도 설정…", "config", "settings", EditSchematicSettings);
         Separator(tsmiFile);
         Add(tsmiFile, "페이지 설정…", "sheetset", "file", SetSchematicPage);
         Add(tsmiFile, "인쇄…", "print_button", "print", PrintSchematicSheet, Keys.Control | Keys.P);
@@ -101,9 +98,9 @@ public partial class MainForm
             _schCanvas.SetTool(SchTool.Delete);
             _schCanvas.Focus();
         });
-        External(tsmiEdit, "텍스트와 그래픽 속성 일괄 편집", "edit_text", "text");
-        External(tsmiEdit, "심볼 일괄 변경", "new_component", "schematic");
-        External(tsmiEdit, "시트 페이지 번호 편집", "sheetset", "file");
+        Unavailable(tsmiEdit, "텍스트와 그래픽 속성 일괄 편집", "edit_text", "text");
+        Add(tsmiEdit, "심볼 일괄 변경…", "new_component", "schematic", ChangeSchematicSymbols);
+        Unavailable(tsmiEdit, "시트 페이지 번호 편집", "sheetset", "file");
         var attributes = Add(tsmiEdit, "심볼 속성", "config", "settings");
         Attribute("시뮬레이션에서 제외", symbol => symbol.ExcludeSimulation, (symbol, value) => symbol.ExcludeSimulation = value);
         Attribute("BOM에서 제외", symbol => !symbol.InBom, (symbol, value) => symbol.InBom = !value);
@@ -123,8 +120,8 @@ public partial class MainForm
             _schematicTool.Position == ToolPosition.Hidden ? ToolPosition.Right : ToolPosition.Hidden));
         Add(panels, "검색", "find", "zoom", () => FindSchematicText(false));
         Add(panels, "프로젝트 계층", "hierarchy_nav", "project", () => { ShowProjectTree(); AppTreeView.Focus(); });
-        External(panels, "넷 탐색기", "netlist", "layer");
-        External(panels, "디자인 블록", "library", "file");
+        Unavailable(panels, "넷 탐색기", "netlist", "layer");
+        Unavailable(panels, "디자인 블록", "library", "file");
         Add(tsmiView, "심볼 라이브러리 브라우저", "library_browser", "schematic", ShowSchematicLibrary);
         Separator(tsmiView);
         Add(tsmiView, "확대", "zoom_in", "zoomIn", () => _schCanvas.ZoomFromMenu(true));
@@ -154,33 +151,33 @@ public partial class MainForm
         Place("접합점 배치", "junction", "circle", SchTool.Junction, "J");
         Place("라벨 배치", "add_label", "text", SchTool.Label, "L");
         Place("전역 라벨 배치", "add_glabel", "polygon", SchTool.GlobalLabel, keys: Keys.Control | Keys.L);
-        External(tsmiPlace, "넷 클래스 지시 라벨 배치", "add_label", "text");
-        External(tsmiPlace, "규칙 영역 그리기", "add_rule_area", "rule");
+        Unavailable(tsmiPlace, "넷 클래스 지시 라벨 배치", "add_label", "text");
+        Unavailable(tsmiPlace, "규칙 영역 그리기", "add_rule_area", "rule");
         Separator(tsmiPlace);
         Place("계층 라벨 배치", "add_hierarchical_label", "polygon", SchTool.HierarchicalLabel, "H");
-        External(tsmiPlace, "계층 시트 그리기", "add_hierarchical_subsheet", "rect");
-        External(tsmiPlace, "계층 시트 핀 배치", "import_hierarchical_label", "text");
-        External(tsmiPlace, "모든 시트 핀 동기화", "hierarchy_nav", "sync");
-        External(tsmiPlace, "시트 가져오기", "import_document", "file");
+        Unavailable(tsmiPlace, "계층 시트 그리기", "add_hierarchical_subsheet", "rect");
+        Unavailable(tsmiPlace, "계층 시트 핀 배치", "import_hierarchical_label", "text");
+        Unavailable(tsmiPlace, "모든 시트 핀 동기화", "hierarchy_nav", "sync");
+        Unavailable(tsmiPlace, "시트 가져오기", "import_document", "file");
         Separator(tsmiPlace);
         Place("텍스트 배치", "add_text", "text", SchTool.Text, "T");
-        External(tsmiPlace, "텍스트 상자 그리기", "add_textbox", "textBox");
-        External(tsmiPlace, "표 그리기", "add_table", "table");
+        Unavailable(tsmiPlace, "텍스트 상자 그리기", "add_textbox", "textBox");
+        Unavailable(tsmiPlace, "표 그리기", "add_table", "table");
         Place("사각형 그리기", "add_rectangle", "rect", SchTool.GraphicRectangle);
         Place("원 그리기", "add_circle", "circle", SchTool.GraphicCircle);
         Place("원호 그리기", "add_arc", "arc", SchTool.GraphicArc);
         Place("베지어 곡선 그리기", "add_bezier", "curve", SchTool.GraphicBezier);
         Place("선 그리기", "add_graphical_segments", "line", SchTool.GraphicLine);
-        External(tsmiPlace, "이미지 배치", "image", "image");
+        Unavailable(tsmiPlace, "이미지 배치", "image", "image");
 
         Add(inspect, "버스 구문 도움말", "info", "file", () => MessageBox.Show(this,
             "벡터 버스 예: DATA[0..7]\n그룹 버스 예: USB{DP DM VBUS}\n버스에 연결할 개별 네트에는 해당 멤버 이름의 라벨을 붙이세요.",
             "버스 구문 도움말"));
         Separator(inspect);
         Add(inspect, "전기 규칙 검사 (ERC)…", "erc", "rule", RunSchematicErc);
-        External(inspect, "ERC 마커 탐색·제외", "ercerr", "rule");
-        External(inspect, "심볼과 라이브러리 비교", "library", "schematic");
-        External(inspect, "시뮬레이터", "simulator", "curve");
+        Unavailable(inspect, "ERC 마커 탐색·제외", "ercerr", "rule");
+        Add(inspect, "심볼과 라이브러리 비교…", "library", "schematic", CompareSchematicSymbol);
+        Unavailable(inspect, "시뮬레이터", "simulator", "curve");
 
         Add(tsmiTools, "회로도에서 PCB 업데이트…", "export_to_pcbnew", "sync",
             () => UpdatePcbFromSchematic(this, EventArgs.Empty), Keys.F8);
@@ -188,19 +185,21 @@ public partial class MainForm
         Add(tsmiTools, "프로젝트 관리자로 전환", "open_project", "project", ShowProjectTree);
         Add(tsmiTools, "계산기 도구", "pcbcalculator", "calculator", () => LaunchKiCad("pcb_calculator.exe"));
         Separator(tsmiTools);
-        External(tsmiTools, "심볼 편집기", "new_component", "schematic");
-        External(tsmiTools, "라이브러리에서 심볼 업데이트", "refresh", "redo");
-        External(tsmiTools, "심볼 복구 및 재연결", "library_table", "file");
+        Add(tsmiTools, "심볼 편집기", "new_component", "schematic", () => OpenLibraryEditor(false));
+        Add(tsmiTools, "선택한 회로도 심볼 편집…", "new_component", "schematic", () => EditSelectedSchematicGraphics(false), Keys.Control | Keys.E);
+        Add(tsmiTools, "선택한 라이브러리 심볼 편집…", "library", "file", () => EditSelectedSchematicGraphics(true));
+        Add(tsmiTools, "라이브러리에서 심볼 업데이트…", "refresh", "redo", UpdateSchematicSymbols);
+        Unavailable(tsmiTools, "심볼 복구 및 재연결", "library_table", "file");
         Add(tsmiTools, "심볼 필드 일괄 편집…", "spreadsheet", "table", EditSchematicSymbolFields);
-        External(tsmiTools, "심볼 라이브러리 링크 편집", "library_table", "file");
+        Add(tsmiTools, "선택 심볼 라이브러리 링크 편집…", "library_table", "file", ChangeSchematicSymbols);
         Add(tsmiTools, "회로도 주석 달기…", "annotate", "annotate", AnnotateSchematic);
-        External(tsmiTools, "참조 번호 증분", "annotate_increment", "annotate");
+        Add(tsmiTools, "참조 번호 증분…", "annotate_increment", "annotate", IncrementSchematicReferences);
         Separator(tsmiTools);
         Add(tsmiTools, "선택 심볼 풋프린트 할당…", "edit_comp_footprint", "footprint", AssignSchematicFootprint);
         Add(tsmiTools, "BOM 생성 (CSV)…", "file_bom", "table", () => ExportSchematic("bom", "csv", "CSV (*.csv)|*.csv"));
         Add(tsmiTools, "BOM 생성 (레거시 XML)…", "post_bom", "file", () => ExportSchematic("python-bom", "xml", "XML (*.xml)|*.xml"));
         Add(tsmiTools, "PCB에서 회로도 업데이트…", "export_to_pcbnew", "sync", BackAnnotateActiveSheet, Keys.Control | Keys.F8);
-        External(tsmiTools, "변형 및 외부 플러그인", "config", "plugin");
+        Unavailable(tsmiTools, "변형 및 외부 플러그인", "config", "plugin");
 
         var help = Add(tsmiHelp, "KiCad 회로도 편집기 도움말", "info", "file", () =>
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(

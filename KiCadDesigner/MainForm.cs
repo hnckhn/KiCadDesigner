@@ -331,7 +331,7 @@ namespace KiCadDesigner
 
             // 캔버스
             _schCanvas = new SchematicCanvas { Dock = DockStyle.Fill };
-            _schCanvas.OpenSymbolInKiCad = OpenSchematicCopyInKiCad;
+            _schCanvas.EditSymbolGraphics = (symbol, library) => SettingsAction(() => EditPlacedSymbol(symbol, library));
             _schCanvas.LookupSymbolFootprint = (symbol, id) => _pcbCanvas?.Board.Footprints.FirstOrDefault(fp =>
                 fp.Reference == symbol.Reference && fp.LibId[(fp.LibId.LastIndexOf(':') + 1)..] == id[(id.LastIndexOf(':') + 1)..]) ??
                 _pcbCanvas?.Board.Footprints.FirstOrDefault(fp => fp.LibId == id);
@@ -362,8 +362,6 @@ namespace KiCadDesigner
                 tools.Controls.Add(button);
             }
 
-            void ExternalTool(string title) => Tool("", title + " · KiCad에서 열기", null,
-                () => OpenSchematicCopyInKiCad(title));
 
             _schCanvas.KeyDown += (_, e) =>
             {
@@ -372,7 +370,6 @@ namespace KiCadDesigner
                 ChooseSchematicSymbol(e.KeyCode == Keys.P);
             };
             Tool("↖", "선택", SchTool.Select);
-            ExternalTool("넷 클래스 지시 라벨 배치");
             Tool("◇", "심볼", SchTool.Component, () => ChooseSchematicSymbol(false));
             Tool("⏚", "전원 심볼", SchTool.PowerSymbol, () => ChooseSchematicSymbol(true));
             Tool("╱", "배선 (W)", SchTool.Wire);
@@ -383,19 +380,12 @@ namespace KiCadDesigner
             Tool("A", "라벨", SchTool.Label);
             Tool("▷", "전역 라벨", SchTool.GlobalLabel);
             Tool("⬡", "계층 라벨", SchTool.HierarchicalLabel);
-            ExternalTool("규칙 영역 그리기");
-            ExternalTool("계층 시트 그리기");
-            ExternalTool("계층 시트 핀 가져오기");
-            ExternalTool("계층 시트 핀 동기화");
             Tool("T", "텍스트", SchTool.Text);
-            ExternalTool("텍스트 상자 그리기");
-            ExternalTool("표 그리기");
             Tool("□", "사각형", SchTool.GraphicRectangle);
             Tool("○", "원", SchTool.GraphicCircle);
             Tool("⌒", "원호", SchTool.GraphicArc);
             Tool("∿", "베지어", SchTool.GraphicBezier);
             Tool("╲", "그래픽 선", SchTool.GraphicLine);
-            ExternalTool("이미지 배치");
             Tool("×", "삭제", SchTool.Delete);
             _schCanvas.ToolChanged += (_, _) =>
             {
