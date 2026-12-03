@@ -185,11 +185,14 @@ namespace KiCadDesigner.Controls
             ZoomFit();
         }
 
-        internal int ReplaceBomFootprints(IReadOnlyList<PcbFootprint> parts, PcbFootprint template)
+        internal int ReplaceBomFootprints(IReadOnlyList<PcbFootprint> parts, PcbFootprint template) =>
+            ReplaceFootprints(parts.Distinct().Select(part => (part, template)));
+
+        internal int ReplaceFootprints(IEnumerable<(PcbFootprint Part, PcbFootprint Template)> parts)
         {
-            var replacements = parts.Distinct().Select(part => (Index: Board.Footprints.IndexOf(part), Part: part))
+            var replacements = parts.Select(entry => (Index: Board.Footprints.IndexOf(entry.Part), entry.Part, entry.Template))
                 .Where(entry => entry.Index >= 0)
-                .Select(entry => (entry.Index, Part: PcbFileIo.ReplacementFootprint(entry.Part, template))).ToArray();
+                .Select(entry => (entry.Index, Part: PcbFileIo.ReplacementFootprint(entry.Part, entry.Template))).ToArray();
             if (replacements.Length == 0) return 0;
             ResetInteraction();
             foreach (var (index, part) in replacements) Board.Footprints[index] = part;

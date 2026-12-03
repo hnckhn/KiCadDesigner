@@ -202,6 +202,11 @@ public static partial class PcbFileIo
         "reference" => "Reference", "value" => "Value", var role => role
     } : node.StrAt(0);
 
+    internal static string EditorDefinition(PcbFootprint footprint) => FootprintSnapshot(footprint, out _).Serialize();
+
+    internal static PcbFootprint ReadEditedFootprint(string definition) =>
+        ReadFootprint(ParseDocument(definition), new Dictionary<int, string>(), fromLibrary: false);
+
     private static SNode FootprintSnapshot(PcbFootprint footprint, out Dictionary<int, string> nets)
     {
         var forward = footprint.Pads.Select(pad => pad.Net).Where(net => net.Length > 0)

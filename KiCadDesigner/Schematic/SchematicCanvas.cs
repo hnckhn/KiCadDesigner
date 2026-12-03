@@ -22,7 +22,7 @@ namespace KiCadDesigner.Controls
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal Func<SchComponent, string, PcbFootprint?>? LookupSymbolFootprint { get; set; }
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        internal Action<string>? OpenSymbolInKiCad { get; set; }
+        internal Action<SchComponent, bool>? EditSymbolGraphics { get; set; }
 
         // ── 뷰 변환
         private SchViewTransform _vt = new() { Scale = 6f, OffsetX = 40f, OffsetY = 40f };
@@ -1097,7 +1097,7 @@ namespace KiCadDesigner.Controls
                     return;
                 }
                 if (component == null || SymbolEditors.EditSymbol(this, component,
-                    id => LookupSymbolFootprint?.Invoke(component, id), OpenSymbolInKiCad, Sheet) is not { } draft ||
+                    id => LookupSymbolFootprint?.Invoke(component, id), EditSymbolGraphics == null ? null : library => BeginInvoke(() => EditSymbolGraphics?.Invoke(component, library)), Sheet) is not { } draft ||
                     !AcceptReference(component, draft.Reference)) return;
                 SyncReference(component, draft.Reference);
                 if (draft.LibId == component.LibId && draft.Def?.KiCadDefinition != component.Def?.KiCadDefinition)

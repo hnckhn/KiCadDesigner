@@ -85,9 +85,9 @@ internal static class SymbolEditors
     }
 
     public static SchComponent? EditSymbol(IWin32Window owner, SchComponent component,
-        Func<string, PcbFootprint?>? lookup = null, Action<string>? openInKiCad = null, SchSheet? sheet = null)
+        Func<string, PcbFootprint?>? lookup = null, Action<bool>? editGraphics = null, SchSheet? sheet = null)
     {
-        using var dialog = new SymbolPropertiesDialog(component, lookup, openInKiCad, sheet);
+        using var dialog = new SymbolPropertiesDialog(component, lookup, editGraphics, sheet);
         return dialog.ShowDialog(owner) == DialogResult.OK ? dialog.Draft : null;
     }
 }

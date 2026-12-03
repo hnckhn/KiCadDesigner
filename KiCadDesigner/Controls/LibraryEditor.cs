@@ -41,12 +41,13 @@ internal sealed partial class LibraryEditor : UserControl
     private readonly EditorCanvas _canvas;
     private Node? _document, _item, _selected;
     private string? _path, _saved;
+    private Action<string>? _savePlaced;
     private bool _initialized;
     private bool _grid = true;
     private string _tool = "select";
     private PointF? _start;
     private PointF? _mid;
-    private Button _undoButton = null!, _redoButton = null!, _saveButton = null!;
+    private Button _undoButton = null!, _redoButton = null!, _saveButton = null!, _saveAsButton = null!;
     private readonly ToolStripLabel _docName = new();
     private readonly Dictionary<string, Button> _modeButtons = new();
     private bool _refreshing;
@@ -167,7 +168,7 @@ internal sealed partial class LibraryEditor : UserControl
         layout.Panel2.Controls.Add(_canvas);
 
         _saveButton = AddButton("save", "save", "저장  Ctrl+S", () => Save(false));
-        AddButton("save_as", "copy", "다른 이름으로 저장  Ctrl+Shift+S", () => Save(true));
+        _saveAsButton = AddButton("save_as", "copy", "다른 이름으로 저장  Ctrl+Shift+S", () => Save(true));
         AddButton("new", "file", "새 항목", NewItem);
         AddButton("open_document", "project", "KiCad 파일 열기", OpenFile);
         _undoButton = AddButton("undo", "undo", "실행 취소  Ctrl+Z", () => Restore(_undo, _redo));
@@ -274,6 +275,9 @@ internal sealed partial class LibraryEditor : UserControl
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
+
+    protected override bool ProcessCmdKey(ref Message message, Keys keyData) =>
+        (_savePlaced != null && HandleShortcut(keyData)) || base.ProcessCmdKey(ref message, keyData);
 
     internal bool HandleShortcut(Keys key)
     {
@@ -451,9 +455,9 @@ internal sealed partial class LibraryEditor : UserControl
         if (dialog.ShowDialog(this) == DialogResult.OK) Open(new Entry(dialog.FileName, null));
     }
 
-    private void Open(Entry entry)
+    private bool Open(Entry entry)
     {
-        if (!ConfirmLeave()) return;
+        if (!ConfirmLeave()) return false;
         var root = ParseFile(entry.Path);
         var selected = _footprint ? root : root.Children.Find(node =>
             node.Name == "symbol" && (entry.Name == null || node.StrAt(0) == entry.Name));
@@ -468,6 +472,7 @@ internal sealed partial class LibraryEditor : UserControl
             RefreshLibrary();
         }
         LoadDocument(root, selected, entry.Path);
+        return true;
     }
 
     private void NewItem()
@@ -510,8 +515,26 @@ internal sealed partial class LibraryEditor : UserControl
         return saved;
     }
 
+    internal bool OpenLibraryItem(string path, string? name)
+    {
+        bool opened = false;
+        Run(() => opened = Open(new Entry(path, name)));
+        return opened;
+    }
+
+    internal void OpenPlacedItem(string data, Action<string> save)
+    {
+        var root = PcbFileIo.ParseDocument(data);
+        var document = _footprint ? root : new Node { Name = "kicad_symbol_lib" };
+        if (!_footprint) document.Children.Add(root);
+        LoadDocument(document, root, null);
+        _savePlaced = save;
+        UpdateButtons();
+    }
+
     private void LoadDocument(Node root, Node item, string? path)
     {
+        _savePlaced = null;
         _document = root;
         _item = item;
         _path = path;
@@ -527,6 +550,14 @@ internal sealed partial class LibraryEditor : UserControl
     private bool Save(bool saveAs)
     {
         if (_document == null || _item == null || !_properties.EndEdit()) return false;
+        if (_savePlaced != null)
+        {
+            if (saveAs) return false;
+            _savePlaced(_item.Serialize());
+            _saved = _document.Serialize();
+            UpdateButtons();
+            return true;
+        }
         string? target = _path;
         if (saveAs || target == null || _readOnlySources.Contains(target) ||
             _readOnlySources.Contains(Path.GetDirectoryName(target) ?? ""))
@@ -598,6 +629,7 @@ internal sealed partial class LibraryEditor : UserControl
         _redoButton.Enabled = _redo.Count != 0;
         foreach (var (id, button) in _modeButtons)
             button.Enabled = id == "select" || (_item != null && _item.Child("extends") == null);
+        _saveAsButton.Enabled = _savePlaced == null && _item != null;
         _docName.Text = _item == null ? "열린 항목 없음" : (Dirty ? "● " : "") + _item.StrAt(0);
         if (_footprint) SizeFootprintToolbar();
         FootprintContentChanged?.Invoke();

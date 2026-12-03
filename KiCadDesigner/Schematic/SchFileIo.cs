@@ -1,3 +1,4 @@
+using KiCadDesigner.PCB;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -57,7 +58,7 @@ namespace KiCadDesigner.Schematic
             sb.AppendLine();
 
             sb.AppendLine("  (lib_symbols");
-            foreach (var group in sheet.Components.Where(c => c.Def != null).GroupBy(c => c.LibId))
+            foreach (var group in sheet.Components.Where(c => c.Def != null).GroupBy(c => c.Def!.LibId))
             {
                 var definition = group.First().Def!;
                 sb.AppendLine("    " + (definition.KiCadDefinition ?? WriteBuiltInDefinition(group.Key, definition)));
@@ -137,6 +138,8 @@ namespace KiCadDesigner.Schematic
             {
                 sb.AppendLine("  (symbol");
                 sb.AppendLine($"    (lib_id \"{Esc(comp.LibId)}\")");
+                if (comp.Def is { } embeddedDefinition && embeddedDefinition.LibId != comp.LibId)
+                    sb.AppendLine($"    (lib_name \"{Esc(embeddedDefinition.LibId)}\")");
                 sb.AppendLine($"    (at {Ff(comp.At.X)} {Ff(comp.At.Y)} {Ff(comp.Angle)})");
                 if (comp.MirrorX) sb.AppendLine("    (mirror x)");
                 if (comp.MirrorY) sb.AppendLine("    (mirror y)");
@@ -205,6 +208,20 @@ namespace KiCadDesigner.Schematic
             if (keywords.Length > 0) output.Append($" (justify {keywords})");
             if (entry.Hidden) output.Append(" (hide yes)");
             output.Append(')');
+        }
+
+        internal static string EditorDefinition(SchSymbolDef definition) =>
+            definition.KiCadDefinition ?? WriteBuiltInDefinition(definition.LibId, definition);
+
+        internal static SchSymbolDef ReadEditedDefinition(string data, string id, int unit, int style)
+        {
+            var node = PcbFileIo.ParseDocument(data);
+            node.RawAtoms[0] = PcbFileIo.Quote(id);
+            foreach (var group in node.Children.Where(item => item.Name == "symbol" && item.RawAtoms.Count > 0))
+                group.RawAtoms[0] = PcbFileIo.Quote(id.Split(':').Last() + UnitSuffix(group.StrAt(0)));
+            var parsed = ParseSExpr(node.Serialize()) ?? throw new InvalidDataException("심볼 정의가 올바르지 않습니다.");
+            return ReadSymbolDefs(parsed, style).FirstOrDefault(symbol => symbol.Unit == unit)
+                ?? throw new InvalidDataException($"편집한 심볼에 유닛 {unit}이 없습니다.");
         }
 
         private static string WriteBuiltInDefinition(string id, SchSymbolDef def)
@@ -280,7 +297,7 @@ namespace KiCadDesigner.Schematic
             var sourceDefinitions = root.Child("lib_symbols")?.ChildrenNamed("symbol") ?? [];
             var embedded = sourceDefinitions.SelectMany(n => ReadSymbolDefs(n)).ToDictionary(d => (d.LibId, d.Unit, 1));
             var specialStyles = root.ChildrenNamed("symbol")
-                .Select(n => (Id: n.Child("lib_id")?.StrAt(0), Style: (int)(n.Child("body_style")?.FAt(0) ?? n.Child("convert")?.FAt(0) ?? 1)))
+                .Select(n => (Id: n.Child("lib_name")?.StrAt(0) ?? n.Child("lib_id")?.StrAt(0), Style: (int)(n.Child("body_style")?.FAt(0) ?? n.Child("convert")?.FAt(0) ?? 1)))
                 .Where(s => s.Id != null && s.Style > 1).Distinct().ToLookup(s => s.Id!);
             foreach (var source in sourceDefinitions)
             foreach (var style in specialStyles[source.StrAt(0)])
@@ -444,6 +461,7 @@ namespace KiCadDesigner.Schematic
         private static SchComponent ReadComponent(SNode n, Dictionary<(string, int, int), SchSymbolDef> embedded)
         {
             var libId = n.Child("lib_id")?.StrAt(0) ?? "";
+            var embeddedId = n.Child("lib_name")?.StrAt(0) ?? libId;
             var at    = n.Child("at");
             int unit = (int)(n.Child("unit")?.FAt(0) ?? 1);
             int style = Math.Max(1, (int)(n.Child("body_style")?.FAt(0) ?? n.Child("convert")?.FAt(0) ?? 1));
@@ -458,7 +476,7 @@ namespace KiCadDesigner.Schematic
                 BodyStyle = style,
                 InBom   = (n.Child("in_bom")?.StrAt(0) ?? "yes") == "yes",
                 OnBoard = (n.Child("on_board")?.StrAt(0) ?? "yes") == "yes",
-                Def     = embedded.GetValueOrDefault((libId, unit, style)) ?? embedded.GetValueOrDefault((libId, unit, 1)) ?? SchSymbolLibrary.Get(libId, unit)
+                Def     = embedded.GetValueOrDefault((embeddedId, unit, style)) ?? embedded.GetValueOrDefault((embeddedId, unit, 1)) ?? SchSymbolLibrary.Get(libId, unit)
             };
             // mirror
             foreach (var m in n.ChildrenNamed("mirror"))

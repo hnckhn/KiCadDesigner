@@ -28,6 +28,8 @@ internal sealed class DesignerPreferencesDialog : ThemedDialog
     private readonly Dictionary<TreeNode, Control> _pages = [];
     private readonly DesignerSettings.Preferences _initial;
     internal DesignerSettings.Preferences Result { get; private set; }
+    internal Color? SchematicBackground { get; private set; } = CanvasColors.GetOverride("Schematic");
+    internal Color? PcbBackground { get; private set; } = CanvasColors.GetOverride("PCB");
 
     internal DesignerPreferencesDialog(Action<bool> grid, Action boardSetup)
     {
@@ -70,7 +72,9 @@ internal sealed class DesignerPreferencesDialog : ThemedDialog
             Row("텍스트 편집기", _textEditor, Button("찾아보기…", () => ChooseExecutable(_textEditor))),
             Row("PDF 뷰어", _pdfViewer, Button("찾아보기…", () => ChooseExecutable(_pdfViewer))),
             new Label { Text = "PDF 뷰어를 비워 두면 Windows 기본 앱을 사용합니다.", AutoSize = true }));
-        primary.Controls.Add(Section("사용자 인터페이스", _icons, Row("앱 테마", _theme)));
+        primary.Controls.Add(Section("사용자 인터페이스", _icons, Row("앱 테마", _theme),
+            CanvasBackgroundRow("회로도 배경색", () => SchematicBackground, color => SchematicBackground = color),
+            CanvasBackgroundRow("PCB 배경색", () => PcbBackground, color => PcbBackground = color)));
         secondary.Controls.Add(Section("디스플레이 배율 눈금",
             Row("PPI", _ppi, Button("감지", () => _ppi.Value = Math.Clamp(DeviceDpi, 40, 500)), _rulerUnit), ruler));
         secondary.Controls.Add(Section("세션", _rememberSession, Row("파일 기록 크기", _recent)));
@@ -129,13 +133,46 @@ internal sealed class DesignerPreferencesDialog : ThemedDialog
         };
         _reset.Click += (_, _) =>
         {
-            if (_navigation.SelectedNode == commonNode) Populate(defaults);
+            if (_navigation.SelectedNode == commonNode)
+            {
+                Populate(defaults);
+                SchematicBackground = null;
+                PcbBackground = null;
+                primary.Invalidate(invalidateChildren: true);
+            }
             else if (_navigation.SelectedNode == mouse) { _reverseZoom.Checked = defaults.ReverseZoom; _zoomStep.Value = defaults.ZoomStep; }
             else if (_navigation.SelectedNode?.Text == "디스플레이 옵션") _netNames.Checked = defaults.PcbNetNames;
             else if (_navigation.SelectedNode?.Text == "편집 옵션") _liveDrc.Checked = defaults.PcbLiveDrc;
         };
         _navigation.SelectedNode = commonNode;
         pcb.Expand();
+    }
+
+    private Control CanvasBackgroundRow(string label, Func<Color?> read, Action<Color?> write)
+    {
+        var swatch = new Panel { Size = new Size(36, 21), Margin = new Padding(3, 5, 5, 0) };
+        swatch.Paint += (_, e) =>
+        {
+            using var fill = new SolidBrush(read() ?? CanvasColors.Paper);
+            using var border = new Pen(Theme.BorderDefault);
+            e.Graphics.FillRectangle(fill, swatch.ClientRectangle);
+            e.Graphics.DrawRectangle(border, 0, 0, swatch.Width - 1, swatch.Height - 1);
+        };
+        var choose = Button("색상 선택…", () =>
+        {
+            using var picker = new ColorDialog { Color = read() ?? CanvasColors.Paper, FullOpen = true };
+            if (picker.ShowDialog(this) != DialogResult.OK) return;
+            write(picker.Color);
+            swatch.Invalidate();
+        });
+        choose.AccessibleName = $"{label} 선택";
+        var reset = Button("기본색", () =>
+        {
+            write(null);
+            swatch.Invalidate();
+        });
+        reset.AccessibleName = $"{label} 기본값 복원";
+        return Row(label, swatch, choose, reset);
     }
 
     private void Populate(DesignerSettings.Preferences value)

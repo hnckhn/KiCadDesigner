@@ -22,7 +22,7 @@ internal sealed class SymbolPropertiesDialog : ThemedDialog
     private PcbFootprint? _footprint;
     internal SchComponent Draft { get; }
 
-    internal SymbolPropertiesDialog(SchComponent component, Func<string, PcbFootprint?>? lookup, Action<string>? openInKiCad, SchSheet? sheet = null)
+    internal SymbolPropertiesDialog(SchComponent component, Func<string, PcbFootprint?>? lookup, Action<bool>? editGraphics, SchSheet? sheet = null)
     {
         _lookup = lookup;
         _sheet = sheet ?? new SchSheet();
@@ -124,8 +124,14 @@ internal sealed class SymbolPropertiesDialog : ThemedDialog
         var library = Group("라이브러리");
         Add(library, "라이브러리에서 심볼 업데이트…", UpdateFromLibrary, "refresh", "redo");
         Add(library, "심볼 변경…", ChangeSymbol, "new_component", "schematic");
-        Add(library, "심볼 그래픽 편집 · KiCad에서 열기…", () => openInKiCad?.Invoke("심볼 그래픽 편집"), "add_component", "schematic").Enabled = openInKiCad != null;
-        Add(library, "라이브러리 심볼 편집 · KiCad에서 열기…", () => openInKiCad?.Invoke("라이브러리 심볼 편집"), "library", "file").Enabled = openInKiCad != null;
+        Add(library, "회로도 심볼 그래픽 편집…", () => OpenGraphics(false), "add_component", "schematic").Enabled = editGraphics != null;
+        Add(library, "라이브러리 심볼 편집…", () => OpenGraphics(true), "library", "file").Enabled = editGraphics != null;
+        void OpenGraphics(bool fromLibrary)
+        {
+            if (editGraphics == null) return;
+            DialogResult = DialogResult.Cancel;
+            editGraphics(fromLibrary);
+        }
         bottom.Controls.Add(placement.Parent!, 0, 0);
         bottom.Controls.Add(attributes.Parent!, 1, 0);
         bottom.Controls.Add(library.Parent!, 2, 0);
@@ -135,8 +141,7 @@ internal sealed class SymbolPropertiesDialog : ThemedDialog
         var actions = Buttons();
         actions.Dock = DockStyle.Right;
         actions.AutoSize = true;
-        var sim = Add(actions, "시뮬레이션 모델 · KiCad…", () => openInKiCad?.Invoke("시뮬레이션 모델 편집"), "simulator", "curve");
-        sim.Enabled = openInKiCad != null;
+        Add(actions, "시뮬레이션 모델 속성…", EditSimulationFields, "simulator", "curve");
         var ok = Add(actions, "확인", Commit);
         var cancel = Add(actions, "취소", () => DialogResult = DialogResult.Cancel);
         cancel.DialogResult = DialogResult.Cancel;
@@ -387,6 +392,35 @@ internal sealed class SymbolPropertiesDialog : ThemedDialog
             if (row.Cells[2].Value is string function && function != "기본") Draft.PinFunctions[number] = function;
             else Draft.PinFunctions.Remove(number);
         }
+    }
+
+    private void EditSimulationFields()
+    {
+        CommitFields();
+        string[] keys = ["Sim.Device", "Sim.Type", "Sim.Library", "Sim.Name", "Sim.Params", "Sim.Pins"];
+        using var dialog = new ThemedDialog { Text = "시뮬레이션 모델 속성", ClientSize = new Size(540, 280),
+            StartPosition = FormStartPosition.CenterParent };
+        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(8) };
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        var inputs = keys.Select(key => new TextBox { Dock = DockStyle.Fill,
+            Text = Draft.Fields.GetValueOrDefault(key)?.Value ?? "" }).ToArray();
+        for (int i = 0; i < keys.Length; i++)
+        {
+            table.Controls.Add(new Label { Text = keys[i], AutoSize = true }, 0, i);
+            table.Controls.Add(inputs[i], 1, i);
+        }
+        var apply = new Button { Text = "적용", Dock = DockStyle.Bottom, Height = 34, DialogResult = DialogResult.OK };
+        dialog.Controls.Add(table);
+        dialog.Controls.Add(apply);
+        dialog.AcceptButton = apply;
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        for (int i = 0; i < keys.Length; i++)
+        {
+            if (Draft.Fields.TryGetValue(keys[i], out var field)) field.Value = inputs[i].Text;
+            else if (inputs[i].Text.Length != 0) Draft.Fields.Add(keys[i], new SchField(keys[i]) { Value = inputs[i].Text, Hidden = true });
+        }
+        RefreshFields();
     }
 
     private void UpdateFromLibrary()
